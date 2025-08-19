@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Sistema Financeiro</title>
+  <!-- Estilo -->
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f7f3f9;
+      margin: 0;
+    }
+    header {
+      background: #6a1b9a;
+      color: white;
+      padding: 15px;
+      text-align: center;
+    }
+    nav {
+      display: flex;
+      justify-content: center;
+      background: #8e24aa;
+    }
+    nav button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      cursor: pointer;
+      background: #8e24aa;
+      color: white;
+      font-size: 16px;
+    }
+    nav button.active {
+      background: #ab47bc;
+    }
+    section {
+      display: none;
+      padding: 20px;
+    }
+    section.active {
+      display: block;
+    }
+    form {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      max-width: 400px;
+      margin: auto;
+      box-shadow: 0px 4px 8px rgba(0,0,0,0.1);
+    }
+    input, select, textarea, button {
+      width: 100%;
+      padding: 8px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    button.submit {
+      background: #6a1b9a;
+      color: white;
+      font-size: 16px;
+    }
+  </style>
+
+  <!-- Calendário e Gráficos -->
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.9/index.global.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.9/index.global.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <header>
+    <h1>💰 Sistema de Finanças Pessoais</h1>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" data-tab="entrada">📥 Entrada de Dados</button>
+    <button class="tab-btn" data-tab="calendario">📅 Calendário</button>
+    <button class="tab-btn" data-tab="relatorios">📊 Relatórios</button>
+  </nav>
+
+  <!-- Aba 1: Entrada -->
+  <section id="entrada" class="active">
+    <h2>Entrada de Dados</h2>
+    <form id="form-financas">
+      <label>Data e Hora:</label>
+      <input type="datetime-local" id="data" required>
+
+      <label>Descrição:</label>
+      <input type="text" id="descricao" required>
+
+      <label>Valor (R$):</label>
+      <input type="number" id="valor" required>
+
+      <label>Forma de Pagamento:</label>
+      <select id="forma">
+        <option>Pix</option>
+        <option>Cartão</option>
+        <option>Dinheiro</option>
+        <option>Boleto</option>
+      </select>
+
+      <label>Observações:</label>
+      <textarea id="obs"></textarea>
+
+      <button type="submit" class="submit">Enviar</button>
+    </form>
+    <div id="mensagem"></div>
+  </section>
+
+  <!-- Aba 2: Calendário -->
+  <section id="calendario">
+    <h2>Calendário Financeiro</h2>
+    <div id="calendar"></div>
+  </section>
+
+  <!-- Aba 3: Relatórios -->
+  <section id="relatorios">
+    <h2>Relatórios</h2>
+    <canvas id="grafico1" height="150"></canvas>
+    <canvas id="grafico2" height="150"></canvas>
+  </section>
+
+  <!-- Script -->
+  <script>
+    // Troca de abas
+    const tabs = document.querySelectorAll(".tab-btn");
+    const sections = document.querySelectorAll("section");
+
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        tabs.forEach(t => t.classList.remove("active"));
+        sections.forEach(s => s.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Lista de eventos (exemplo inicial)
+    let eventos = [];
+
+    // Inicializa calendário
+    let calendarEl = document.getElementById('calendar');
+    let calendar = new FullCalendar.Calendar(calendarEl, {
+      initialView: 'dayGridMonth',
+      locale: 'pt-br',
+      events: eventos
+    });
+    calendar.render();
+
+    // Formulário
+    document.getElementById("form-financas").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      let data = document.getElementById("data").value;
+      let descricao = document.getElementById("descricao").value.toLowerCase();
+      let valor = parseFloat(document.getElementById("valor").value);
+      let forma = document.getElementById("forma").value;
+      let obs = document.getElementById("obs").value;
+
+      // Classificação automática
+      let categoria = "Despesa Variável";
+      if (descricao.includes("salário") || descricao.includes("recebimento")) {
+        categoria = "Entrada de Valor";
+      } else if (descricao.includes("aluguel") || descricao.includes("luz") || descricao.includes("água") || descricao.includes("internet")) {
+        categoria = "Despesa Fixa";
+      } else if (valor < 0) {
+        categoria = "Saída de Valor";
+      }
+
+      // Confirmação
+      if (!confirm(`Confirma envio?\nDescrição: ${descricao}\nValor: R$ ${valor}\nCategoria: ${categoria}`)) {
+        return;
+      }
+
+      // Adiciona ao calendário
+      eventos.push({
+        title: `${categoria}: R$${valor}`,
+        start: data,
+        description: descricao
+      });
+      calendar.addEvent({
+        title: `${categoria}: R$${valor}`,
+        start: data
+      });
+
+      document.getElementById("mensagem").innerHTML = `<p style="color:green">✔️ Despesa registrada como <b>${categoria}</b></p>`;
+      document.getElementById("form-financas").reset();
+    });
+
+    // Gráficos (exemplo inicial)
+    new Chart(document.getElementById("grafico1"), {
+      type: "pie",
+      data: {
+        labels: ["Fixas", "Variáveis", "Entradas", "Saídas"],
+        datasets: [{
+          data: [500, 800, 1200, 600],
+          backgroundColor: ["#e53935", "#fb8c00", "#43a047", "#1e88e5"]
+        }]
+      }
+    });
+
+    new Chart(document.getElementById("grafico2"), {
+      type: "bar",
+      data: {
+        labels: ["Jan", "Fev", "Mar", "Abr"],
+        datasets: [{
+          label: "Saldo Mensal",
+          data: [200, -150, 300, 100],
+          backgroundColor: "#6a1b9a"
+        }]
+      }
+    });
+  </script>
+</body>
+</html>
